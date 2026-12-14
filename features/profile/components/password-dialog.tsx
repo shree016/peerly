@@ -25,7 +25,11 @@ import {
 import type { AppErrorBody } from "@/lib/app-error";
 
 import { logout } from "@/actions/auth";
-import { changePassword, setPassword } from "@/actions/password";
+import {
+  changePassword,
+  sendMyPasswordResetLink,
+  setPassword,
+} from "@/actions/password";
 
 import { Loader } from "@/components/icons";
 
@@ -48,13 +52,33 @@ export function PasswordDialog({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<AppErrorBody | null>(null);
+  const [resetLinkSent, setResetLinkSent] = useState<string | null>(null);
 
   function reset() {
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
     setError(null);
+    setResetLinkSent(null);
   }
+
+  // Google users often never knew their password: email them a reset link.
+  const sendResetLink = useMutation({
+    mutationFn: sendMyPasswordResetLink,
+    onSuccess: (result) => {
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setError(null);
+      setResetLinkSent(result.data.message);
+    },
+    onError: () =>
+      setError({
+        code: "INTERNAL",
+        message: "Something went wrong. Please try again.",
+      }),
+  });
 
   const save = useMutation({
     mutationFn: () =>
@@ -91,7 +115,8 @@ export function PasswordDialog({
     },
   });
 
-  const busy = save.isPending || loginAgain.isPending;
+  const busy =
+    save.isPending || loginAgain.isPending || sendResetLink.isPending;
   const canSubmit =
     newPassword && confirmPassword && (mode === "set" || currentPassword);
 
@@ -145,7 +170,29 @@ export function PasswordDialog({
 
           {mode === "change" && (
             <div className="space-y-2">
-              <Label htmlFor="currentPassword">Current password</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="currentPassword">Current password</Label>
+                {!resetLinkSent && (
+                  <button
+                    type="button"
+                    className="text-primary text-xs font-medium hover:underline disabled:opacity-50"
+                    onClick={() => {
+                      setError(null);
+                      sendResetLink.mutate();
+                    }}
+                    disabled={busy}
+                  >
+                    {sendResetLink.isPending
+                      ? "Sending…"
+                      : "Don't know it? Email me a reset link"}
+                  </button>
+                )}
+              </div>
+              {resetLinkSent && (
+                <p className="bg-mint-soft rounded-lg p-3 text-sm">
+                  {resetLinkSent}
+                </p>
+              )}
               <PasswordInput
                 id="currentPassword"
                 autoComplete="current-password"

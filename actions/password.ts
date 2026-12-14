@@ -97,6 +97,37 @@ export async function requestPasswordReset({ email }: { email: string }) {
   });
 }
 
+/**
+ * "Don't know your current password?" in the profile's Change password dialog,
+ * usually someone who always logs in with Google. Sends the normal reset link,
+ * but only ever to the logged-in user's own address, so it can't be aimed at
+ * anyone else. The 3-an-hour cap per address (lib/auth.ts) still applies.
+ */
+export async function sendMyPasswordResetLink() {
+  return runAction(async () => {
+    const user = await getUser();
+    if (!user || user.banned) {
+      throw new AppError("UNAUTHORIZED", "Log in again to continue.", 401);
+    }
+    if (!rateLimit(`password-reset-self:${user.id}`, 5, 15 * 60_000)) {
+      throw new AppError(
+        "TOO_MANY_REQUESTS",
+        "Too many requests. Please wait a few minutes and try again.",
+        429,
+      );
+    }
+
+    await auth.api.requestPasswordReset({
+      body: { email: user.email, redirectTo: RESET_PAGE },
+      headers: await headers(),
+    });
+    return {
+      message:
+        "Reset link sent to your email (check spam too). It works for 1 hour. Choosing a new password there logs you out on every device, this one included.",
+    };
+  });
+}
+
 /** Sets the new password from a reset link. Logs out every other device. */
 export async function resetPassword(input: {
   token: string;
