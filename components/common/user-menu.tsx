@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 
 import { useProgress, useRouter } from "@bprogress/next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck } from "lucide-react";
+import { KeyRound, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -20,6 +20,7 @@ import { Separator } from "@/components/ui/separator";
 
 import { getMyAccess } from "@/actions/access";
 import { logout } from "@/actions/auth";
+import { getHasPassword } from "@/actions/password";
 
 import { Loader } from "@/components/icons";
 import { resolveProfileImageSrc } from "@/lib/s3/image-url";
@@ -37,6 +38,15 @@ const ProfileDialog = dynamic(
   { ssr: false },
 );
 
+// Same dialog as the Profile page's "Change password" row, loaded on first use.
+const PasswordDialog = dynamic(
+  () =>
+    import("@/features/profile/components/password-dialog").then(
+      (m) => m.PasswordDialog,
+    ),
+  { ssr: false },
+);
+
 interface UserMenuProps {
   user: UserType;
 }
@@ -49,6 +59,17 @@ export function UserMenu({ user }: UserMenuProps) {
   // its close animation still plays.
   const [profileMounted, setProfileMounted] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwordMounted, setPasswordMounted] = useState(false);
+  // Google-only accounts "set" a password, others "change" it. Asked only
+  // while the menu or dialog is open, and fresh each time, so the label is
+  // right straight after a password is added.
+  const { data: hasPassword } = useQuery({
+    queryKey: ["has-password"],
+    queryFn: getHasPassword,
+    enabled: popoverOpen || passwordOpen,
+    staleTime: 0,
+  });
   const { start, stop } = useProgress();
   const { data: access } = useQuery({
     queryKey: ["access"],
@@ -85,6 +106,17 @@ export function UserMenu({ user }: UserMenuProps) {
           open={profileOpen}
           onOpenChange={setProfileOpen}
           user={user}
+        />
+      )}
+      {passwordMounted && (
+        <PasswordDialog
+          open={passwordOpen}
+          onOpenChange={(open) => {
+            setPasswordOpen(open);
+            // A password may have just been added: ask again next time.
+            if (!open) queryClient.removeQueries({ queryKey: ["has-password"] });
+          }}
+          mode={hasPassword ? "change" : "set"}
         />
       )}
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
@@ -140,6 +172,25 @@ export function UserMenu({ user }: UserMenuProps) {
             >
               <User className="mr-2" />
               Profile
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              size="sm"
+              // Wait for the answer so the dialog opens in the right mode.
+              disabled={hasPassword === undefined}
+              onClick={() => {
+                setPopoverOpen(false);
+                setPasswordMounted(true);
+                setPasswordOpen(true);
+              }}
+            >
+              <KeyRound className="mr-2 size-4" />
+              {hasPassword === undefined
+                ? "Password"
+                : hasPassword
+                  ? "Change password"
+                  : "Set a password"}
             </Button>
             {access?.permissions.includes("access:manage-roles") && (
               <Button
