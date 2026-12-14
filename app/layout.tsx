@@ -44,6 +44,20 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: "Peeerly",
+  // Home-screen app on iPhone (Safari → Share → Add to Home Screen). The app
+  // manifest is app/manifest.ts and the icon is app/apple-icon.png.
+  // "default" keeps pages below the status bar, so no page needs extra top
+  // padding when it runs full screen.
+  appleWebApp: {
+    capable: true,
+    title: "Peeerly",
+    statusBarStyle: "default",
+  },
+  // Next.js only prints the unprefixed mobile-web-app-capable tag. Safari has
+  // always read the apple- one, so print it too for older iPhones.
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
   openGraph: {
     title: "Peeerly",
     description,
