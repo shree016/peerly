@@ -16,8 +16,9 @@ export class QuizApiError extends Error {
   }
 }
 
-/** Quiz management is gated by the `quiz:manage` permission (activity
- * coordinators and admins — see lib/permissions/roles.ts). */
+/** Quiz management is gated by the `quiz:manage` permission (faculty,
+ * placement and activity coordinators, and admins — see
+ * lib/permissions/roles.ts). */
 export async function requireAdmin(): Promise<User> {
   const user = await getUser();
   if (!user || user.banned) {
@@ -26,7 +27,7 @@ export async function requireAdmin(): Promise<User> {
   if (!userCan(user, "quiz:manage")) {
     throw new QuizApiError(
       "FORBIDDEN",
-      "Only activity coordinators can manage quizzes.",
+      "You do not have permission to manage quizzes.",
       403,
     );
   }

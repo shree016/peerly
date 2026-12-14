@@ -61,6 +61,7 @@ const EXPECTED: Record<RoleName, Permission[]> = {
     "roster:read",
     "roster:write",
     "roster:export",
+    "quiz:manage",
   ],
   placement_coordinator: [
     "poll:respond",
@@ -70,6 +71,7 @@ const EXPECTED: Record<RoleName, Permission[]> = {
     "experience:verify",
     "experience:moderate",
     "experience:templates",
+    "quiz:manage",
   ],
   activity_coordinator: [
     "poll:respond",

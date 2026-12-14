@@ -59,12 +59,14 @@ const student = ac.newRole({
 const faculty = ac.newRole({
   poll: ["respond", "manage", "export"],
   roster: ["read", "write", "export"],
+  quiz: ["manage"],
 });
 
 const placementCoordinator = ac.newRole({
   poll: ["respond", "manage"],
   roster: ["read", "write"],
   experience: ["verify", "moderate", "templates"],
+  quiz: ["manage"],
 });
 
 const activityCoordinator = ac.newRole({
@@ -95,9 +97,9 @@ export const ROLE_LABELS: Record<RoleName, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<RoleName, string> = {
   student: "Responds to polls, plays quizzes, shares experiences.",
-  faculty: "Manages polls and the student roster, including exports.",
+  faculty: "Runs quizzes, manages polls and the student roster, including exports.",
   placement_coordinator:
-    "Moderates placement experiences, manages drive templates and polls, views and edits the roster.",
+    "Runs quizzes, moderates placement experiences, manages drive templates and polls, views and edits the roster.",
   activity_coordinator: "Runs quizzes, manages polls, views the roster.",
   admin: "Everything, plus deciding who holds which role.",
 };
